@@ -71,6 +71,16 @@ impl Span {
 
     /// Return a [`SourceLocation`] for this span in the provided source.
     pub fn location(&self, source: &str) -> SourceLocation {
+        // guard against spans pointing outside the provided source (e.g. when
+        // the source string is unavailable) instead of panicking
+        if (self.start as usize) > source.len() || (self.end as usize) > source.len() {
+            return SourceLocation {
+                line_number: 0,
+                line_position: 0,
+                offset: self.start,
+                length: self.end - self.start,
+            };
+        }
         let prefix = &source[..self.start as usize];
         let line_number = prefix.matches('\n').count() as u32 + 1;
         let line_start = prefix.rfind('\n').map(|pos| pos + 1).unwrap_or(0) as u32;
